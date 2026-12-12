@@ -1,197 +1,65 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#090a10" />
-    <meta
-      name="description"
-      content="VERO AI — an experimental assistant powered by public Hugging Face models."
-    />
-    <title>VERO AI · Your space for ideas</title>
-    <link rel="stylesheet" href="styles.css" />
-    <style>
-      .composer-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        max-width: 860px;
-        margin: 0.35rem auto 0;
-        padding: 0 0.35rem;
-        color: var(--muted, #8b90a3);
-        font-size: 0.72rem;
-      }
-      .clear-message,
-      .copy-message {
-        border: 0;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        font: inherit;
-        padding: 0.25rem 0.4rem;
-        border-radius: 0.35rem;
-      }
-      .clear-message:hover,
-      .clear-message:focus-visible,
-      .copy-message:hover,
-      .copy-message:focus-visible {
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--text, #fff);
-        outline: none;
-      }
-      .message-content {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.3rem;
-        max-width: min(78%, 680px);
-      }
-      .message.user .message-content {
-        align-items: flex-end;
-        margin-left: auto;
-      }
-      .copy-message {
-        font-size: 0.72rem;
-        opacity: 0.72;
-      }
-      .copy-message.copied {
-        color: #9ee6c0;
-        opacity: 1;
-      }
-      @media (max-width: 600px) {
-        .message-content {
-          max-width: 88%;
-        }
-        .composer-meta {
-          padding: 0 0.65rem;
-        }
-        .copy-message {
-          min-height: 32px;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="app">
-      <aside class="sidebar" id="sidebar" aria-label="Conversation navigation">
-        <div class="brand"
-          ><div class="brand-mark">V</div
-          ><div class="brand-name"
-            >VERO <span class="beta">BETA</span></div
-          ></div
-        >
-        <button class="new-chat" id="newChat">＋ New chat</button>
-        <div class="history-label">Your chats</div>
-        <div class="chats" id="chatList" aria-live="polite"></div>
-        <div class="account">
-          <div class="guest-card"
-            ><div class="avatar">G</div
-            ><div
-              ><strong>Guest</strong
-              ><small>History stays on this device</small></div
-            ></div
-          >
-          <button class="settings-btn" id="settingsBtn"
-            >⚙ Settings and privacy</button
-          >
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#10151a" />
+  <meta name="description" content="VERO AI — a thoughtful space for ideas, powered by public Hugging Face models." />
+  <title>VERO AI · Your space for ideas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="features.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Conversation navigation">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">V</div><div class="brand-lockup"><div class="brand-name">VERO <span class="beta">BETA</span></div><small>Think out loud</small></div></div>
+      <button class="new-chat" id="newChat" type="button"><span aria-hidden="true">＋</span> New conversation</button>
+      <div class="history-label"><span>Your space</span><span class="local-pill">Local only</span></div>
+      <div class="chats" id="chatList" aria-live="polite"></div>
+      <div class="sidebar-note"><span class="note-mark" aria-hidden="true">✦</span><p>No account needed.<br />Your history stays on this device.</p></div>
+      <div class="account">
+        <div class="guest-card"><div class="avatar">G</div><div><strong>Guest mode</strong><small>Private by default</small></div><span class="presence" aria-label="Active"></span></div>
+        <button class="settings-btn" id="settingsBtn" type="button"><span aria-hidden="true">⚙</span> Settings &amp; privacy <span aria-hidden="true">↗</span></button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open menu">☰</button>
+        <div class="context"><span class="context-kicker">VERO / workspace</span><span class="context-title">A quiet place for loud ideas</span></div>
+        <div class="controls">
+          <div class="model-select">
+            <label for="mode">Mode</label>
+            <select id="mode" aria-label="Choose mode"><option value="Lite">Lite · 20 messages</option><option value="Normal">Normal · 5 messages</option><option value="Max">Max · 20 messages · web search</option></select>
+            <label for="model">Model</label>
+            <select id="model" aria-label="Choose model"><option value="VERO-Mini-V3">Mini V3 · fast</option><option value="VERO-Mini-V4-Expanded">V4 Expanded · deeper</option><option value="VERO-Spark-Instruct">Spark · experimental</option></select>
+          </div>
+          <div class="status"><span class="dot"></span><span>Hugging Face</span></div>
         </div>
-      </aside>
-      <main class="main">
-        <header class="topbar"
-          ><button class="mobile-menu" id="menuBtn" aria-label="Open menu"
-            >☰</button
-          ><div class="model-select"
-            ><label for="mode">Mode</label
-            ><select id="mode" aria-label="Choose mode"
-              ><option value="Lite">Lite · 20</option
-              ><option value="Normal">Normal · 5</option
-              ><option value="Max" disabled>Max · coming soon</option></select
-            ><label for="model">Model</label
-            ><select id="model" aria-label="Choose model"
-              ><option value="VERO-Mini-V3">VERO-Mini-V3 · fast</option
-              ><option value="VERO-Mini-V4-Expanded"
-                >VERO-Mini-V4-Expanded · expanded</option
-              ><option value="VERO-Spark-Instruct"
-                >VERO-Spark-Instruct · experimental</option
-              ></select
-            ></div
-          ><div class="status"
-            ><span class="dot"></span> Public API</div
-          ></header
-        >
-        <div id="sparkWarning" class="spark-warning" role="status"
-          >Note: Spark depends on Lkonshu and may stop working if that base
-          model is retired.</div
-        >
-        <section class="workspace" id="workspace">
-          <div class="hero" id="welcome"
-            ><div class="eyebrow">A place to think better</div
-            ><h1>Hi, I’m VERO.</h1
-            ><p
-              >Explore ideas, learn, and create with an open model. Start with a
-              question or choose a suggestion.</p
-            ><div class="prompt-grid"
-              ><button
-                class="prompt-card"
-                data-prompt="Explain something difficult in a simple way"
-                ><b>Learn</b
-                ><span
-                  >Explain something difficult in a simple way</span
-                ></button
-              ><button
-                class="prompt-card"
-                data-prompt="Help me turn this idea into a plan"
-                ><b>Organize</b
-                ><span>Help me turn this idea into a plan</span></button
-              ><button
-                class="prompt-card"
-                data-prompt="Give me creative ideas for a project"
-                ><b>Create</b
-                ><span>Give me creative ideas for a project</span></button
-              ></div
-            ></div
-          >
-          <div class="messages" id="messages" aria-live="polite"></div>
-        </section>
-      </main>
-    </div>
-    <div class="composer-wrap"
-      ><form class="composer" id="composer"
-        ><label class="sr-only" for="message">Type your message</label
-        ><textarea
-          id="message"
-          rows="1"
-          maxlength="4000"
-          placeholder="Write what is on your mind…"
-          autocomplete="off"
-        ></textarea
-        ><button class="send" id="send" type="submit" aria-label="Send message"
-          >↑</button
-        ></form
-      ><div class="composer-meta"
-        ><span id="charCount" aria-live="polite">0 / 4,000</span
-        ><button class="clear-message" id="clearMessage" type="button"
-          >Clear draft</button
-        ></div
-      ><div class="composer-note"
-        >VERO receives only your current message, not your history. It can make
-        mistakes; check important information.</div
-      ></div
-    >
-    <div class="toast" id="toast" role="status"></div>
-    <div class="modal-backdrop" id="modalBackdrop"
-      ><div
-        class="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modalTitle"
-        ><h2 id="modalTitle"></h2><div id="modalBody"></div
-        ><div class="modal-actions" id="modalActions"></div></div
-    ></div>
-    <script src="app.js" defer></script>
-  </body>
+      </header>
+      <div id="sparkWarning" class="spark-warning" role="status"><span class="warning-icon" aria-hidden="true">!</span><span><strong>Spark is experimental.</strong> It depends on Lkonshu V2 and may stop working if that base model is retired.</span></div>
+      <section class="workspace" id="workspace">
+        <div class="hero" id="welcome">
+          <div class="hero-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="eyebrow"><span class="eyebrow-line"></span>Start anywhere</div>
+          <h1>Make room<br /><em>for better thinking.</em></h1>
+          <p>VERO is a small, open-minded space to untangle a thought, shape a plan, or follow a spark of curiosity.</p>
+          <div class="prompt-grid">
+            <button class="prompt-card" data-prompt="Explain something difficult in a simple way" type="button"><span class="prompt-index">01</span><b>Make it clear</b><span>Explain something difficult in a simple way</span><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+            <button class="prompt-card" data-prompt="Help me turn this idea into a plan" type="button"><span class="prompt-index">02</span><b>Find a shape</b><span>Help me turn this idea into a plan</span><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+            <button class="prompt-card" data-prompt="Give me creative ideas for a project" type="button"><span class="prompt-index">03</span><b>Open it up</b><span>Give me creative ideas for a project</span><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+  <div class="composer-wrap"><div class="composer-label"><span class="composer-status"><i></i> Ready when you are</span><span class="composer-hint">Shift + Enter for a new line</span></div><form class="composer" id="composer"><label class="sr-only" for="message">Type your message</label><textarea id="message" rows="1" maxlength="4000" placeholder="What are you thinking about?" autocomplete="off"></textarea><button class="send" id="send" type="submit" aria-label="Send message"><span aria-hidden="true">↑</span></button></form><div class="composer-meta"><span id="charCount" aria-live="polite">0 / 4,000</span><button class="clear-message" id="clearMessage" type="button">Clear draft</button><span class="composer-note">Your message is sent only after you approve it · AI can make mistakes</span></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
+  <script src="app.js" defer></script>
+  <script src="features.js" defer></script>
+</body>
 </html>
