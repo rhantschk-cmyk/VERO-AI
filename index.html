@@ -1,35 +1,35 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#090a10" />
-  <meta name="description" content="VERO AI — asistente experimental con modelos públicos de Hugging Face." />
-  <title>VERO AI · Tu espacio de ideas</title>
+  <meta name="description" content="VERO AI — an experimental assistant powered by public Hugging Face models." />
+  <title>VERO AI · Your space for ideas</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar" id="sidebar" aria-label="Navegación de conversaciones">
+    <aside class="sidebar" id="sidebar" aria-label="Conversation navigation">
       <div class="brand"><div class="brand-mark">V</div><div class="brand-name">VERO <span class="beta">BETA</span></div></div>
-      <button class="new-chat" id="newChat">＋ Nueva conversación</button>
-      <div class="history-label">Tus chats</div>
+      <button class="new-chat" id="newChat">＋ New chat</button>
+      <div class="history-label">Your chats</div>
       <div class="chats" id="chatList" aria-live="polite"></div>
       <div class="account">
-        <div class="guest-card"><div class="avatar">G</div><div><strong>Invitado</strong><small>Historial solo en este dispositivo</small></div></div>
-        <button class="settings-btn" id="settingsBtn">⚙ Ajustes y privacidad</button>
+        <div class="guest-card"><div class="avatar">G</div><div><strong>Guest</strong><small>History stays on this device</small></div></div>
+        <button class="settings-btn" id="settingsBtn">⚙ Settings and privacy</button>
       </div>
     </aside>
     <main class="main">
-      <header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="Abrir menú">☰</button><div class="model-select"><label for="mode">Modo</label><select id="mode" aria-label="Elegir modo"><option value="Lite">Lite · 20</option><option value="Normal">Normal · 5</option><option value="Max" disabled>Max · próximamente</option></select><label for="model">Modelo</label><select id="model" aria-label="Elegir modelo"><option value="VERO-Mini-V3">VERO-Mini-V3 · rápido</option><option value="VERO-Mini-V4-Expanded">VERO-Mini-V4-Expanded · amplio</option><option value="VERO-Spark-Instruct">VERO-Spark-Instruct · experimental</option></select></div><div class="status"><span class="dot"></span> API pública</div></header>
-      <div id="sparkWarning" class="spark-warning" role="status">Aviso: Spark depende de Lkonshu y podría dejar de funcionar si se retira ese modelo base.</div>
+      <header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button><div class="model-select"><label for="mode">Mode</label><select id="mode" aria-label="Choose mode"><option value="Lite">Lite · 20</option><option value="Normal">Normal · 5</option><option value="Max" disabled>Max · coming soon</option></select><label for="model">Model</label><select id="model" aria-label="Choose model"><option value="VERO-Mini-V3">VERO-Mini-V3 · fast</option><option value="VERO-Mini-V4-Expanded">VERO-Mini-V4-Expanded · expanded</option><option value="VERO-Spark-Instruct">VERO-Spark-Instruct · experimental</option></select></div><div class="status"><span class="dot"></span> Public API</div></header>
+      <div id="sparkWarning" class="spark-warning" role="status">Note: Spark depends on Lkonshu and may stop working if that base model is retired.</div>
       <section class="workspace" id="workspace">
-        <div class="hero" id="welcome"><div class="eyebrow">Un lugar para pensar mejor</div><h1>Hola, soy VERO.</h1><p>Explora ideas, aprende y crea con un modelo abierto. Empieza con una pregunta o elige una sugerencia.</p><div class="prompt-grid"><button class="prompt-card" data-prompt="Explícame algo difícil de forma sencilla"><b>Aprender</b><span>Explícame algo difícil de forma sencilla</span></button><button class="prompt-card" data-prompt="Ayúdame a convertir esta idea en un plan"><b>Organizar</b><span>Ayúdame a convertir esta idea en un plan</span></button><button class="prompt-card" data-prompt="Dame ideas creativas para un proyecto"><b>Crear</b><span>Dame ideas creativas para un proyecto</span></button></div></div>
+        <div class="hero" id="welcome"><div class="eyebrow">A place to think better</div><h1>Hi, I’m VERO.</h1><p>Explore ideas, learn, and create with an open model. Start with a question or choose a suggestion.</p><div class="prompt-grid"><button class="prompt-card" data-prompt="Explain something difficult in a simple way"><b>Learn</b><span>Explain something difficult in a simple way</span></button><button class="prompt-card" data-prompt="Help me turn this idea into a plan"><b>Organize</b><span>Help me turn this idea into a plan</span></button><button class="prompt-card" data-prompt="Give me creative ideas for a project"><b>Create</b><span>Give me creative ideas for a project</span></button></div></div>
         <div class="messages" id="messages" aria-live="polite"></div>
       </section>
     </main>
   </div>
-  <div class="composer-wrap"><form class="composer" id="composer"><label class="sr-only" for="message">Escribe tu mensaje</label><textarea id="message" rows="1" maxlength="4000" placeholder="Escribe lo que estás pensando…" autocomplete="off"></textarea><button class="send" id="send" type="submit" aria-label="Enviar mensaje">↑</button></form><div class="composer-note">VERO recibe solo tu mensaje actual. No enviamos tu historial. Puede equivocarse; verifica lo importante.</div></div>
+  <div class="composer-wrap"><form class="composer" id="composer"><label class="sr-only" for="message">Type your message</label><textarea id="message" rows="1" maxlength="4000" placeholder="Write what is on your mind…" autocomplete="off"></textarea><button class="send" id="send" type="submit" aria-label="Send message">↑</button></form><div class="composer-note">VERO receives only your current message, not your history. It can make mistakes; check important information.</div></div>
   <div class="toast" id="toast" role="status"></div>
   <div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
 <script src="app.js" defer></script>
