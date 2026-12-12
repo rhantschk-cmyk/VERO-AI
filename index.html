@@ -7,6 +7,16 @@
   <meta name="description" content="VERO AI — an experimental assistant powered by public Hugging Face models." />
   <title>VERO AI · Your space for ideas</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .composer-meta{display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:860px;margin:.35rem auto 0;padding:0 .35rem;color:var(--muted,#8b90a3);font-size:.72rem}
+    .clear-message,.copy-message{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:.25rem .4rem;border-radius:.35rem}
+    .clear-message:hover,.clear-message:focus-visible,.copy-message:hover,.copy-message:focus-visible{background:rgba(255,255,255,.08);color:var(--text,#fff);outline:none}
+    .message-content{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;max-width:min(78%,680px)}
+    .message.user .message-content{align-items:flex-end;margin-left:auto}
+    .copy-message{font-size:.72rem;opacity:.72}
+    .copy-message.copied{color:#9ee6c0;opacity:1}
+    @media (max-width:600px){.message-content{max-width:88%}.composer-meta{padding:0 .65rem}.copy-message{min-height:32px}}
+  </style>
 </head>
 <body>
   <div class="app">
@@ -29,7 +39,7 @@
       </section>
     </main>
   </div>
-  <div class="composer-wrap"><form class="composer" id="composer"><label class="sr-only" for="message">Type your message</label><textarea id="message" rows="1" maxlength="4000" placeholder="Write what is on your mind…" autocomplete="off"></textarea><button class="send" id="send" type="submit" aria-label="Send message">↑</button></form><div class="composer-note">VERO receives only your current message, not your history. It can make mistakes; check important information.</div></div>
+  <div class="composer-wrap"><form class="composer" id="composer"><label class="sr-only" for="message">Type your message</label><textarea id="message" rows="1" maxlength="4000" placeholder="Write what is on your mind…" autocomplete="off"></textarea><button class="send" id="send" type="submit" aria-label="Send message">↑</button></form><div class="composer-meta"><span id="charCount" aria-live="polite">0 / 4,000</span><button class="clear-message" id="clearMessage" type="button">Clear draft</button></div><div class="composer-note">VERO receives only your current message, not your history. It can make mistakes; check important information.</div></div>
   <div class="toast" id="toast" role="status"></div>
   <div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
 <script src="app.js" defer></script>
