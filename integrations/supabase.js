@@ -3,7 +3,11 @@
 // Supply createClient from the official @supabase/supabase-js package.
 // Conversation history remains local; no database sync is implemented.
 
-export function createSupabaseIntegration({ createClient, projectUrl, publishableKey } = {}) {
+export function createSupabaseIntegration({
+  createClient,
+  projectUrl,
+  publishableKey,
+} = {}) {
   if (typeof createClient !== 'function' || !projectUrl || !publishableKey) {
     return { connected: false, client: null };
   }
