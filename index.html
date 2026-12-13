@@ -29,17 +29,17 @@
       <header class="topbar">
         <button class="mobile-menu" id="menuBtn" type="button" aria-label="Open menu">☰</button>
         <div class="context"><span class="context-kicker">VERO / workspace</span><span class="context-title">A quiet place for loud ideas</span></div>
-        <div class="controls">
-          <div class="model-select">
-            <label for="mode">Mode</label>
-            <select id="mode" aria-label="Choose mode"><option value="Lite">Lite · 20 messages</option><option value="Normal">Normal · 5 messages</option><option value="Max">Max · 20 messages · web search</option></select>
-            <label for="model">Model</label>
-            <select id="model" aria-label="Choose model"><option value="VERO-Mini-V3">Mini V3 · fast</option><option value="VERO-Mini-V4-Expanded">V4 Expanded · deeper</option><option value="VERO-Spark-Instruct">Spark · experimental</option></select>
+          <div class="controls">
+            <div class="model-select">
+              <label for="mode">Mode</label>
+              <select id="mode" aria-label="Choose mode"><option value="Lite">Lite · 20 messages</option><option value="Normal">Normal · 5 messages</option><option value="Max">Max · 20 messages · web search</option></select>
+              <label for="model">Model</label>
+              <select id="model" aria-label="Choose model"><option value="VERO-Mini-V3">Mini V3 · fast</option><option value="VERO-Mini-V4-Expanded">V4 Expanded · deeper</option></select>
+            </div>
+            <div class="status"><span class="dot"></span><span>Hugging Face</span></div>
           </div>
-          <div class="status"><span class="dot"></span><span>Hugging Face</span></div>
-        </div>
-      </header>
-      <div id="sparkWarning" class="spark-warning" role="status"><span class="warning-icon" aria-hidden="true">!</span><span><strong>Spark is experimental.</strong> It depends on Lkonshu V2 and may stop working if that base model is retired.</span></div>
+        </header>
+      <div id="sparkWarning" class="spark-warning" role="status"><span class="warning-icon" aria-hidden="true">!</span><span><strong>VERO Spark is paused.</strong> It can’t be selected or used while a stronger base model is being prepared. Choose Mini V3 or V4 Expanded instead.</span></div>
       <section class="workspace" id="workspace">
         <div class="hero" id="welcome">
           <div class="hero-orbit" aria-hidden="true"><span></span><span></span><span></span></div>

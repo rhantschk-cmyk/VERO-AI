@@ -38,17 +38,11 @@ La interfaz puede preparar una solicitud hacia ese proveedor cuando corresponde.
 
 ### Modelos y opciones actuales
 
-Los modelos de chat reales disponibles son:
+Los modelos seleccionables en el chat son **VERO Mini V3** y **V4 Expanded**. **VERO Spark está pausado**: no se puede seleccionar ni invocar mientras se prepara un modelo base más potente. Los chats locales antiguos que tengan Spark seleccionado cambian a un modelo activo sin perder sus mensajes.
 
-- **VERO Mini V3**
-- **V4 Expanded**
-- **Spark**
-
-Hay dos advertencias importantes sobre las etiquetas de producto:
-
-- **Spark depende de Lkonshu**. Puede dejar de funcionar si Lkonshu se retira o deja de estar disponible.
-- **Max está bloqueado** y no debe tratarse como una opción operativa.
-- **Lite es la opción predeterminada** del prototipo.
+- **Lite** es la opción predeterminada.
+- **Normal** conserva el límite local reducido del prototipo.
+- **Max** sigue habilitado y selecciona V4 Expanded; también solicita búsqueda web.
 
 Las limitaciones de esta interfaz local no significan que existan cuotas seguras, límites garantizados o controles de uso del proveedor. La aplicación puede abrirse sin iniciar sesión. El hecho de que funcione localmente y sin login no proporciona aislamiento, garantía de privacidad, control de abuso, cuotas reservadas ni seguridad de producción.
 
