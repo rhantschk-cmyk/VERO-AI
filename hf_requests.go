@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"time"
@@ -56,4 +58,119 @@ func (hf *HF_Handler) getModels() (error, []string) {
 	}
 
 	return nil, models
+}
+
+// All of the Following functions are missing a parse Process.
+// It can first be implemented when the at the moment paused HF_Space
+// restarts
+
+type TextParams struct {
+	Message string `json:"message"`
+	Model string `json:"model"`
+	Search bool `json:"search"`
+}
+
+func (hf *HF_Handler) textRequest(params TextParams) (error, string) {
+	logf("-> [Text] Sending Request")
+	client := &http.Client {
+		Timeout: 10,
+	}
+
+	json_data, err := json.Marshal(params)
+	if err != nil {
+		return err, ""
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/chat", hf.Base_url), bytes.NewBuffer(json_data))
+	if err != nil {
+		return err, ""
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return err, ""
+	}
+
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	logf("-> [Text] Statuscode: %d", resp.StatusCode)
+	logf("-> [Test] Done")
+
+	return nil, string(body)
+}
+
+type ImageParams struct {
+	Prompt string `json:"prompt"`
+	Steps int16 `json:"steps"`
+	Size int32 `json:"size"`
+	Seed int16 `json:"seed"`
+}
+
+func (hf *HF_Handler) imageRequest(params ImageParams) (error, string) {
+	logf("-> [Image] Sending Request")
+	client := &http.Client {
+		Timeout: 10,
+	}
+
+	json_data, err := json.Marshal(params)
+	if err != nil {
+		return err, ""
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/image", hf.Base_url), bytes.NewBuffer(json_data))
+	if err != nil {
+		return err, ""
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return err, ""
+	}
+
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	logf("-> [Image] Statuscode: %d", resp.StatusCode)
+	logf("-> [Image] Done")
+
+	return nil, string(body)
+}
+
+type VoiceParams struct {
+	Text string `json:"text"`
+	Language string `json:"language"`
+}
+
+func (hf *HF_Handler) voiceRequest(params VoiceParams) (error, string) {
+	logf("-> [Voice] Sending Request")
+	client := &http.Client {
+		Timeout: 10,
+	}
+
+	json_data, err := json.Marshal(params)
+	if err != nil {
+		return err, ""
+	}
+
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/say", hf.Base_url), bytes.NewBuffer(json_data))
+	if err != nil {
+		return err, ""
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return err, ""
+	}
+
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	logf("-> [Voice] Statuscode: %d", resp.StatusCode)
+	logf("-> [Voice] Done")
+
+	return nil, string(body)
 }
