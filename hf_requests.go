@@ -2,175 +2,198 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"io"
+	"mime"
+	"net"
 	"net/http"
-	"os"
+	"net/url"
+	"regexp"
+	"strings"
 	"time"
 )
 
-type HF_Handler struct {
-	Base_url		string
+const maxModelResponse = 16 << 20
+
+var modelID = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)?$`)
+var languageID = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
+
+type modelGateway struct {
+	base   *url.URL
+	client *http.Client
+	slots  chan struct{}
 }
 
-type Models_Response struct {
-	Models			[]Model		`json:"models"`
+func newModelGateway(raw string) (*modelGateway, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Path != "" && u.Path != "/") || u.RawPath != "" {
+		return nil, errors.New("VERO_HF_URL must be an origin without credentials, path or query")
+	}
+	ip := net.ParseIP(u.Hostname())
+	if u.Scheme != "https" && !(u.Scheme == "http" && ip.IsLoopback()) {
+		return nil, errors.New("VERO_HF_URL requires HTTPS (HTTP only for a loopback IP)")
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxResponseHeaderBytes = 64 << 10
+	return &modelGateway{base: u, slots: make(chan struct{}, 4), client: &http.Client{
+		Timeout: 45 * time.Second, Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}, nil
 }
 
 type Model struct {
-	Name			string			`json:"name"`
-	ID				string			`json:"id"`
+	Name string `json:"name"`
+	ID   string `json:"id"`
 }
-
-func newHF_Handler() *HF_Handler {
-	url := os.Getenv("VERO_HF_URL")
-	return &HF_Handler {
-		Base_url: url,
-	}
+type ModelsResponse struct {
+	Models []Model `json:"models"`
 }
-
-func (hf *HF_Handler) getModels() (error, []string) {
-	var models []string
-	client := &http.Client {
-		Timeout:  10 * time.Second,
-	}
-
-	resp, err := client.Get(fmt.Sprintf("%s/api/models", hf.Base_url))
-	if err != nil {
-		logf("-> [HF_Handler] Request Error %v", err)
-		return err, models
-	}
-	logf("-> [HF_Handler] Received Result")
-
-	defer resp.Body.Close()
-
-	var data Models_Response
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-		logf("-> [HF_Handler] Parse Error: %v", err)
-		return err, models
-	}
-
-	models = make([]string, 0, len(data.Models))
-	for _, m := range data.Models {
-		formated := fmt.Sprintf("Name: %s, ID: %s", m.Name, m.ID)
-		models =append(models, formated)
-	}
-
-	return nil, models
-}
-
-// All of the Following functions are missing a parse Process.
-// It can first be implemented when the at the moment paused HF_Space
-// restarts
-
 type TextParams struct {
 	Message string `json:"message"`
-	Model string `json:"model"`
-	Search bool `json:"search"`
+	Model   string `json:"model"`
+	Search  bool   `json:"search"`
 }
-
-func (hf *HF_Handler) textRequest(params TextParams) (error, string) {
-	logf("-> [Text] Sending Request")
-	client := &http.Client {
-		Timeout: 10,
-	}
-
-	json_data, err := json.Marshal(params)
-	if err != nil {
-		return err, ""
-	}
-
-	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/chat", hf.Base_url), bytes.NewBuffer(json_data))
-	if err != nil {
-		return err, ""
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return err, ""
-	}
-
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	logf("-> [Text] Statuscode: %d", resp.StatusCode)
-	logf("-> [Test] Done")
-
-	return nil, string(body)
-}
-
 type ImageParams struct {
 	Prompt string `json:"prompt"`
-	Steps int16 `json:"steps"`
-	Size int32 `json:"size"`
-	Seed int16 `json:"seed"`
+	Steps  int16  `json:"steps"`
+	Size   int32  `json:"size"`
+	Seed   int16  `json:"seed"`
 }
-
-func (hf *HF_Handler) imageRequest(params ImageParams) (error, string) {
-	logf("-> [Image] Sending Request")
-	client := &http.Client {
-		Timeout: 10,
-	}
-
-	json_data, err := json.Marshal(params)
-	if err != nil {
-		return err, ""
-	}
-
-	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/image", hf.Base_url), bytes.NewBuffer(json_data))
-	if err != nil {
-		return err, ""
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return err, ""
-	}
-
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	logf("-> [Image] Statuscode: %d", resp.StatusCode)
-	logf("-> [Image] Done")
-
-	return nil, string(body)
-}
-
 type VoiceParams struct {
-	Text string `json:"text"`
+	Text     string `json:"text"`
 	Language string `json:"language"`
 }
 
-func (hf *HF_Handler) voiceRequest(params VoiceParams) (error, string) {
-	logf("-> [Voice] Sending Request")
-	client := &http.Client {
-		Timeout: 10,
-	}
+func (g *modelGateway) routes(mux *http.ServeMux, protect func(http.HandlerFunc) http.HandlerFunc) {
+	mux.HandleFunc("GET /api/models", protect(g.models))
+	mux.HandleFunc("POST /api/chat", protect(modelPost(g, "/api/chat", func(p TextParams) bool {
+		return validText(p.Message, 16000) && len(p.Model) <= 128 && modelID.MatchString(p.Model)
+	})))
+	mux.HandleFunc("POST /api/image", protect(modelPost(g, "/api/image", func(p ImageParams) bool {
+		return validText(p.Prompt, 4000) && p.Steps >= 1 && p.Steps <= 50 && p.Size >= 1 && p.Size <= 1024
+	})))
+	mux.HandleFunc("POST /api/say", protect(modelPost(g, "/api/say", func(p VoiceParams) bool {
+		return validText(p.Text, 4000) && len(p.Language) <= 35 && languageID.MatchString(p.Language)
+	})))
+}
 
-	json_data, err := json.Marshal(params)
+func validText(s string, maxLen int) bool { return len(s) <= maxLen && strings.TrimSpace(s) != "" }
+
+func modelPost[T any](g *modelGateway, path string, valid func(T) bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var p T
+		if !readJSON(w, r, 32<<10, &p) {
+			return
+		}
+		if !valid(p) {
+			apiError(w, 400, "invalid_model_input")
+			return
+		}
+		encoded, err := json.Marshal(p)
+		if err != nil {
+			apiError(w, 500, "internal_error")
+			return
+		}
+		g.forward(w, r, path, encoded)
+	}
+}
+
+func (g *modelGateway) models(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodHead {
+		w.Header().Set("Allow", "GET")
+		apiError(w, 405, "method_not_allowed")
+		return
+	}
+	g.forward(w, r, "/api/models", nil)
+}
+
+func (g *modelGateway) forward(w http.ResponseWriter, r *http.Request, path string, body []byte) {
+	select {
+	case g.slots <- struct{}{}:
+		defer func() { <-g.slots }()
+	default:
+		retryLater(w, 503, 1, "model_service_busy")
+		return
+	}
+	u := *g.base
+	u.Path = path
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, u.String(), bytes.NewReader(body))
 	if err != nil {
-		return err, ""
+		upstreamError(w, err)
+		return
 	}
-
-	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/api/say", hf.Base_url), bytes.NewBuffer(json_data))
+	req.Header.Set("Accept", "application/json")
+	if media := modelMedia[path]; len(media) > 0 {
+		req.Header.Set("Accept", "application/json, "+strings.Join(media, ", "))
+	}
+	if len(body) > 0 {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := g.client.Do(req)
 	if err != nil {
-		return err, ""
+		upstreamError(w, err)
+		return
 	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return err, ""
-	}
-
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	logf("-> [Voice] Statuscode: %d", resp.StatusCode)
-	logf("-> [Voice] Done")
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		upstreamError(w, nil)
+		return
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxModelResponse+1))
+	if err != nil || len(data) > maxModelResponse {
+		upstreamError(w, err)
+		return
+	}
+	if path == "/api/models" {
+		var catalog ModelsResponse
+		if json.Unmarshal(data, &catalog) != nil || catalog.Models == nil {
+			upstreamError(w, nil)
+			return
+		}
+		for _, m := range catalog.Models {
+			if m.Name == "" || m.ID == "" {
+				upstreamError(w, nil)
+				return
+			}
+		}
+		writeJSON(w, 200, catalog)
+		return
+	}
+	if json.Valid(data) {
+		w.Header().Set("Content-Type", "application/json")
+	} else {
+		media, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if len(data) == 0 || !allowedModelMedia(path, media) {
+			upstreamError(w, nil)
+			return
+		}
+		w.Header().Set("Content-Type", media)
+		w.Header().Set("Content-Disposition", "attachment")
+	}
+	_, _ = w.Write(data)
+}
 
-	return nil, string(body)
+var modelMedia = map[string][]string{
+	"/api/image": {"image/png", "image/jpeg", "image/webp"},
+	"/api/say":   {"audio/wav", "audio/x-wav", "audio/mpeg", "audio/ogg"},
+}
+
+func allowedModelMedia(path, media string) bool {
+	for _, allowed := range modelMedia[path] {
+		if allowed == media {
+			return true
+		}
+	}
+	return false
+}
+
+func upstreamError(w http.ResponseWriter, err error) {
+	var timeout net.Error
+	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &timeout) && timeout.Timeout()) {
+		apiError(w, 504, "model_service_timeout")
+		return
+	}
+	apiError(w, 502, "model_service_unavailable")
 }
